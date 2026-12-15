@@ -9,7 +9,14 @@
   const nm = (k) => T(G.items[k].ko, G.items[k].en);
   const br = (k) => T(...G.brands[G.items[k].brand]);
   const ph = (k, c = 'pr') => `<span class="ph ${c}" role="img" aria-label="${en() ? G.items[k].en + ', image coming soon' : G.items[k].ko + ', 이미지 준비 중'}"><b aria-hidden="true">${T('이미지 준비 중', 'Image coming soon')}</b><span class="d" aria-hidden="true">${nm(k)}</span></span>`;
-  const SHIP = 3000;
+  const SHIP = G.ship;
+  const jo = (w, a, b) => { const c = w.charCodeAt(w.length - 1) - 44032; return w + (c >= 0 && c < 11172 && c % 28 ? a : b) };
+  const num = (n) => n.toLocaleString('ko-KR');
+  const placed = () => { try { return (JSON.parse(sessionStorage.getItem('gj-order')) || []).filter((x) => G.items[x.k]) } catch { return [] } };
+
+  /* 로그인한 듯 보이는 것 = 이 탭에서만 */
+  const signed = (v) => { try { v ? sessionStorage.setItem('gj-in', '1') : sessionStorage.removeItem('gj-in') } catch { } };
+  if (document.body.classList.contains('my')) signed(1);
 
   /* 언어와 밝기 */
   const paint = () => {
@@ -21,7 +28,7 @@
     $$('[data-theme-to]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.themeTo === R.dataset.theme));
     $$('.th-l').forEach((e) => { e.hidden = R.dataset.theme !== 'light' }); $$('.th-d').forEach((e) => { e.hidden = R.dataset.theme !== 'dark' });
   };
-  const lang = (v) => { R.dataset.lang = v; store.set('gj-lang', v); paint(); draw() };
+  const lang = (v) => { R.dataset.lang = v; store.set('gj-lang', v); paint(); draw(); side() };
   const theme = (v) => { R.dataset.theme = v; store.set('gj-theme', v); paint() };
   /* 주소로 받은 말 · 밝기 · 색은 이미 담아 두었으니 주소에서 지운다(새로 고칠 때 고른 것이 되돌아가지 않게) */
   { const u = new URL(location.href); ['theme', 'lang', 'point'].forEach((k) => u.searchParams.delete(k)); if (u.href !== location.href) history.replaceState(null, '', u) }
@@ -53,16 +60,31 @@
     const list = (a) => a.map((x) => `<div class="oi">${ph(x.k, '')}<div><b>${nm(x.k)}</b><span class="sub">${x.o ? T(...x.o) : br(x.k)}${x.q > 1 ? T(`, ${x.q}개`, `, ×${x.q}`) : ''}</span></div><span class="num">${won(G.items[x.k].price * x.q)}</span></div>`).join('');
     if (sum) { $('#pay').hidden = !c.length; $('#none').hidden = !!c.length; if (c.length) sum.innerHTML = `<h2>${T(`주문할 물건 ${s.n}개`, `${s.n} item${s.n > 1 ? 's' : ''}`)}</h2><div>${list(c)}</div>${kv(s)}<button class="bn pt lg">${T(`${s.t.toLocaleString('ko-KR')}원 결제하기`, `Pay ₩${s.t.toLocaleString('ko-KR')}`)}</button><p class="sub">${T('디자인 시안이라 돈이 나가지 않습니다.', 'This is a design draft. You will not be charged.')}</p>` }
     if (done) {
-      let o = []; try { o = JSON.parse(sessionStorage.getItem('gj-order')) || [] } catch { }
+      const o = placed();
       $('#dn').hidden = !o.length; if (!o.length) { $('#dh').innerHTML = T('보여 드릴 주문이 없습니다', 'There is no order to show'); done.className = 'emp'; done.innerHTML = `<a class="bn pt" href="index.html">${T('드라마 고르러 가기', 'Pick a show')}</a>`; return }
       const os = sums(o); done.className = 'two-c';
-      done.innerHTML = `<div>${o.map((x) => `<section class="sh"><div class="oi">${ph(x.k)}<div><b>${nm(x.k)}</b><span class="sub">${br(x.k)}${x.o ? T(', ' + x.o[0], ', ' + x.o[1]) : ''}${x.q > 1 ? T(`, ${x.q}개`, `, ×${x.q}`) : ''}</span></div><span class="num"><b>${won(G.items[x.k].price * x.q)}</b></span></div><ol class="steps"><li class="on" aria-current="step">${T('주문 받음', 'Received')}</li><li>${T('보낼 준비', 'Packing')}</li><li>${T('배송 중', 'On its way')}</li><li>${T('도착', 'Delivered')}</li></ol></section>`).join('')}</div><aside class="box"><p class="note">${ic('alert')}<span>${T('디자인 시안이라 실제로 주문되지 않았고 돈도 나가지 않았습니다.', 'This is a design draft. No order was placed and nothing was charged.')}</span></p>${kv(os, 1)}<a class="bn pt lg" href="index.html">${T('더 둘러보기', 'Keep browsing')}</a></aside>`;
+      done.innerHTML = `<div>${o.map((x) => `<section class="sh"><div class="oi">${ph(x.k)}<div><b>${nm(x.k)}</b><span class="sub">${br(x.k)}${x.o ? T(', ' + x.o[0], ', ' + x.o[1]) : ''}${x.q > 1 ? T(`, ${x.q}개`, `, ×${x.q}`) : ''}</span></div><span class="num"><b>${won(G.items[x.k].price * x.q)}</b></span></div><ol class="steps"><li class="on" aria-current="step">${T('주문 받음', 'Received')}</li><li>${T('보낼 준비', 'Packing')}</li><li>${T('배송 중', 'On its way')}</li><li>${T('도착', 'Delivered')}</li></ol></section>`).join('')}</div><aside class="box"><p class="note">${ic('alert')}<span>${T('디자인 시안이라 실제로 주문되지 않았고 돈도 나가지 않았습니다.', 'This is a design draft. No order was placed and nothing was charged.')}</span></p>${kv(os, 1)}<a class="bn pt lg" href="index.html">${T('더 둘러보기', 'Keep browsing')}</a><a class="bn" href="ask.html">${T('1:1 문의', 'Contact us')}</a></aside>`;
+    }
+    const nw = $('#new'); if (nw) {
+      const o = placed(), f = sums(o), [dk, de] = G.fresh.date; nw.hidden = !o.length;
+      if (o.length) nw.innerHTML = `<div class="od_h"><h2>${T(`${dk}에 주문`, `Ordered on ${de}`)}</h2><div><p class="sub">${T(`주문 번호 ${G.fresh.no} (예시)`, `Order no. ${G.fresh.no} (example)`)}</p><p class="al num">${T(`모두 ${num(f.t)}원 (배송비 ${num(f.s)}원 포함, 예시)`, `₩${num(f.t)} in total (₩${num(f.s)} shipping included, example)`)}</p></div></div>` + o.map((x) => { const g = G.items[x.k], d = G.dramas[g.drama], b = G.brands[g.brand]; return `<article class="od"><span class="ph_">${ph(x.k)}</span><div class="m"><a class="nm_" href="item-${x.k}.html"><h3>${nm(x.k)}</h3><span class="sub">${T(`${d.ko} ${d.ep}화, ${g.wko}`, `${d.en} Ep. ${d.ep}, ${g.wen}`)}</span><span class="sub">${T([b[0], x.o?.[0], `${x.q}개`].filter(Boolean).join(', '), [b[1], x.o?.[1], `qty ${x.q}`].filter(Boolean).join(', '))}</span></a><p class="st_">${T('주문을 받았습니다', 'We have your order')}</p><ol class="steps"><li class="on" aria-current="step">${T('주문 받음', 'Received')}</li><li>${T('보낼 준비', 'Packing')}</li><li>${T('배송 중', 'On its way')}</li><li>${T('도착', 'Delivered')}</li></ol></div><div class="e"><p class="pr_ num">${won(g.price * x.q)}</p><div class="ac"><button type="button" class="bn" data-cancel="${x.k}" data-n="${x.q}" data-ship="${o.filter((y) => G.items[y.k].brand === g.brand).length > 1 ? 0 : SHIP}">${T('이 물건 취소', 'Cancel this item')}</button></div></div></article>` }).join('');
+      gone.forEach((i) => drop($$('.od', nw)[i]));
     }
   }
 
+  /* 물건 취소 = 이 화면에서만 바뀐다 */
+  let cut; const gone = new Set();
+  const drop = (a) => { const b = a && $('[data-cancel]', a); if (!b) return; const v = num(G.items[b.dataset.cancel].price * b.dataset.n + +b.dataset.ship); $('.st_', a).innerHTML = T('취소했습니다', 'Cancelled'); $('.steps', a)?.remove(); $('.ac', a).outerHTML = `<p class="nt sub">${T(`${v}원을 결제하신 방법으로 돌려드립니다&nbsp;(예시)`, `₩${v} goes back to your original payment method&nbsp;(example)`)}</p>` };
+  const askCut = (b) => {
+    const { cancel: k, n, ship } = b.dataset, g = G.items[k], [bk, be] = G.brands[g.brand], v = num(g.price * n + +ship); cut = b.closest('.od');
+    $('#cx-t').innerHTML = T(`${jo(g.ko, '을', '를')} 취소할까요`, `Cancel the ${g.en[0].toLowerCase() + g.en.slice(1)}?`);
+    $('#cx-b').innerHTML = `<div class="cx_p"><i></i><div><b>${nm(k)}</b><span class="sub">${T(`${bk}, ${n}개`, `${be}, qty ${n}`)}</span><b class="num">${won(g.price * n)}</b></div></div><p>${T(`${jo(bk, '이', '가')} 아직 보내지 않아 바로 취소됩니다. ${+ship ? '배송비까지 ' : ''}${v}원을 결제하신 방법으로 돌려드립니다&nbsp;(예시)`, `${be} has not shipped it yet, so it is cancelled right away. ₩${v}${+ship ? ', shipping included,' : ''} goes back to your original payment method&nbsp;(example)`)}</p>${$$('.od', cut.parentElement).length > 1 ? `<p class="sub">${T('함께 주문한 다른 물건은 예정대로 보냅니다.', 'The other items in this order ship as planned.')}</p>` : ''}`;
+    $('#cx-b i').replaceWith($('.ph', cut).cloneNode(true)); open('cancel');
+  };
+
   /* 칸 살피기 */
   const bad = (i) => { const w = i.closest('.fd,.ck'), b = !i.checkValidity(); w?.classList.toggle('bad', b); i.setAttribute('aria-invalid', b); return b };
-  const check = (f) => { const l = $$('input[required],input[pattern],input[type=email]', f).filter(bad); l[0]?.focus(); return !l.length };
+  const check = (f) => { const l = $$('input[required],input[pattern],input[type=email],textarea[required]', f).filter(bad); l[0]?.focus(); return !l.length };
 
   /* 탭 묶음(화살표 키) */
   const tabs = (w, on) => { const l = $$('[role=tab]', w); const go = (b, f) => { l.forEach((x) => { const y = x === b; x.setAttribute('aria-selected', y); x.tabIndex = y ? 0 : -1; $('#' + x.getAttribute('aria-controls')).hidden = !y }); if (f) b.focus(); on?.(b) }; l.forEach((b, i) => { b.onclick = () => go(b); b.onkeydown = (e) => { const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (d) { e.preventDefault(); go(l[(i + d + l.length) % l.length], 1) } } }); return go };
@@ -99,6 +121,35 @@
     $$('[data-req]').forEach((a) => { const k = a.dataset.req, v = ans[k]; $('.bs', a).hidden = !!v; const r = $('.res', a); r.hidden = !v; if (v) r.innerHTML = `${ic(v === 'y' ? 'check' : 'x')}${v === 'y' ? T('확인했습니다', 'Confirmed') : T('아니라고 알렸습니다', 'Declined')}<button type="button" data-undo>${T('되돌리기', 'Undo')}</button>`; const st = $(`[data-row=${k}] [data-st]`); st.innerHTML = v ? `<span class="sts">${ic(v === 'y' ? 'check' : 'x')}${v === 'y' ? T('확인 끝', 'Done') : T('아님', 'Not a match')}</span>` : `<span class="sts do">${ic('alert')}${T('확인할 것', 'To do')}</span>` });
   };
 
+  /* 교환, 환불 = 방법(way)과 이유(why)에 맞는 글만 보인다. 적은 글은 담아 두지 않고 고른 둘만 이 탭에 둔다 */
+  const vary = (way, why) => $$('[data-way],[data-why]').forEach((e) => { const { way: a, why: b } = e.dataset; e.hidden = !!((a && a !== way) || (b && !b.split(' ').includes(why))) });
+  const rf = $('#ret'); if (rf) {
+    const ta = $('#r-t'), got = (n) => $(`[name=${n}]:checked`, rf);
+    const sync = () => { const y = got('why'); vary(got('way').value, y.value); ta.required = y.value === 'other'; ta.setAttribute('data-placeholder-ko', y.dataset.hko); ta.setAttribute('data-placeholder-en', y.dataset.hen); ta.placeholder = en() ? y.dataset.hen : y.dataset.hko; if (!ta.required) { ta.closest('.fd').classList.remove('bad'); ta.removeAttribute('aria-invalid') } };
+    rf.onchange = (e) => { if (e.target.type !== 'radio') return; sync(); $('#say').textContent = $$('.all', rf).find((x) => x.offsetParent).innerText };
+    rf.onsubmit = (e) => { e.preventDefault(); ta.value = ta.value.trim(); if (!check(rf)) return; try { sessionStorage.setItem('gj-return', JSON.stringify([got('way').value, got('why').value])) } catch { } location.href = 'returns.html' };
+    addEventListener('pageshow', sync);
+  }
+  if ($('#now')) { let r; try { r = JSON.parse(sessionStorage.getItem('gj-return')) } catch { } if (r && ['refund', 'swap'].includes(r[0]) && ['mind', 'size', 'broken', 'wrong', 'other'].includes(r[1])) vary(...r) }
+
+  /* 1:1 문의 = 적은 글은 이 화면에만 더하고 담아 두거나 보내지 않는다 */
+  const af = $('#inq'); if (af) {
+    const sel = $('#a-k'), no = $('[name=a-n]'), ta = $('#a-t'), [brandTo, siteTo] = $$('[name=to]'), w = new URLSearchParams(location.search).get('item');
+    if ([...sel.options].some((o) => o.value === w)) sel.value = w;
+    const set = () => { $$('[data-pk]').forEach((e) => { e.hidden = e.dataset.pk !== sel.value }); $('.pi_').classList.toggle('off', no.checked); sel.disabled = brandTo.disabled = no.checked; if (no.checked) siteTo.checked = true };
+    sel.onchange = set; no.onchange = () => { if (!no.checked) brandTo.checked = true; set() }; addEventListener('pageshow', set);
+    af.onsubmit = (e) => {
+      e.preventDefault(); ta.value = ta.value.trim(); if (!check(af)) return; const g = G.items[sel.value], [dk, de] = G.fresh.date, c = document.createElement('article');
+      c.className = 'qn'; c.tabIndex = -1; c.innerHTML = `<h3>${T('답을 기다리고 있습니다', 'Waiting for an answer')}</h3><p class="sub">${no.checked ? T(`물건과 상관없는 문의, ${dk}`, `Not about an item, ${de}`) : T(`${g.ko}, ${dk}`, `${g.en}, ${de}`)}</p><p class="q"></p>`;
+      $('.q', c).textContent = ta.value; $('#past').prepend(c); ta.value = ''; c.focus();
+    };
+  }
+
+  /* 폰의 내 화면 길 = 고른 곳이 보이고 앞 탭의 끝이 걸치게 */
+  const side = () => { const n = $('[data-my]'), a = n && $('[aria-current]', n); if (!a) return; n.scrollLeft = 0; if (n.scrollWidth > n.clientWidth && a.offsetLeft + a.offsetWidth + 90 > n.clientWidth) n.scrollLeft = a.offsetLeft - 75 };
+
+  const bellOn = () => T('방송이 끝나면 알려 드립니다. (시안이라 실제로 가지는 않습니다)', 'We will let you know after it airs. (Draft: no message is sent)'), bellOff = () => T('알림을 껐습니다.', 'Notification off.');
+
   /* 누르는 것 */
   document.addEventListener('click', (e) => {
     const b = e.target.closest('button,a'); if (!b) return; const d = b.dataset, h = (n) => b.hasAttribute('data-' + n);
@@ -116,7 +167,12 @@
     else if (h('cat') && b.closest('.tabs')) { cat = d.cat; brand = ''; sift() }
     else if (d.brand && b.matches('.br')) { brand = d.brand; cat = ''; sift(); $('#items').scrollIntoView() }
     else if (b.id === 'all') { all = true; sift() }
-    else if (d.bell) { const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', on); toast(on ? T('방송이 끝나면 알려 드립니다. (시안이라 실제로 가지는 않습니다)', 'We will let you know after it airs. (Draft: no message is sent)') : T('알림을 껐습니다.', 'Notification off.')) }
+    else if (d.bell) { const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', on); toast(on ? bellOn() : bellOff()) }
+    else if (h('off')) { const on = d.off === '1'; b.dataset.off = on ? 0 : 1; b.firstElementChild.innerHTML = on ? T('알림 끄기', 'Turn off') : T('알림 받기', 'Notify me'); toast(on ? bellOn() : bellOff()) }
+    else if (h('out')) { signed(0); location.href = 'index.html' }
+    else if (d.cancel) askCut(b);
+    else if (h('gone')) { const s = $('.st_', cut), w = cut.parentElement; b.closest('dialog').close(); if (w.id === 'new') gone.add($$('.od', w).indexOf(cut)); drop(cut); s.tabIndex = -1; s.focus() }
+    else if (h('drop')) { const w = b.closest('.ups'); b.closest('.pho').replaceWith($('#up').content.cloneNode(true)); $('button', w).focus() }
     else if (d.rail) { const r = $('.rail', b.closest('.who')); r.scrollBy({ left: d.rail * r.clientWidth * .7, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }) }
     else if (d.ep) { const n = $('[data-eps]'), on = d.ep === n.dataset.eps; $$('[data-ep]').forEach((x) => x.setAttribute('aria-pressed', x === b)); n.hidden = !on; $('[data-wait]').hidden = on }
     else if (h('more')) { b.previousElementSibling.hidden = false; b.hidden = true; $('a', b.previousElementSibling).focus() }
@@ -128,12 +184,12 @@
     else if (b.id === 'rows7') { $$('.tb .tr').forEach((x) => { x.hidden = false }); b.hidden = true }
     else if (b.id === 'sched') toast(Object.keys(ans).length < 2 ? T('먼저 남은 물건을 확인해 주세요.', 'Please check the remaining items first.') : T('4화 공개를 예약했습니다. (시안이라 저장되지 않습니다)', 'Ep. 4 is scheduled. (Draft: nothing is saved)'));
   });
-  $$('[data-form]').forEach((f) => { f.onsubmit = (e) => { e.preventDefault(); if (!check(f)) return; const n = $('[data-note]', f); n.hidden = false; n.focus() } });
+  $$('[data-form]').forEach((f) => { f.onsubmit = (e) => { e.preventDefault(); if (!check(f)) return; if (f.matches('[data-login]') && $('#las [data-as=shopper]').getAttribute('aria-pressed') === 'true') { signed(1); location.href = 'orders.html'; return } const n = $('[data-note]', f); n.hidden = false; n.focus() } });
   document.addEventListener('input', (e) => { const w = e.target.closest?.('.bad'); if (w && e.target.checkValidity()) { w.classList.remove('bad'); e.target.removeAttribute('aria-invalid') } });
   const pay = $('#pay'); if (pay) pay.onsubmit = (e) => { e.preventDefault(); if (!check(pay)) return; try { sessionStorage.setItem('gj-order', JSON.stringify(buy() || cart())); if (buy()) sessionStorage.removeItem('gj-buy') } catch { } if (!new URLSearchParams(location.search).has('buy')) save([]); location.href = 'done.html' };
   $$('[name=when]').forEach((r) => { r.onchange = () => { $('#when2').hidden = r.value !== '2' } });
   if ($('#las')) { const w = new URLSearchParams(location.search).get('as'), b = w && $(`#las [data-as=${CSS.escape(w)}]`); b?.click() }
   addEventListener('storage', () => { badge(); draw() }); addEventListener('pageshow', (e) => { if (e.persisted) { badge(); draw() } });
 
-  paint(); badge(); draw(); prog();
+  paint(); badge(); draw(); prog(); side();
 })();
