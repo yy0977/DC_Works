@@ -23,12 +23,14 @@
     const l = R.dataset.lang; R.lang = l;
     for (const a of ['aria-label', 'placeholder']) $$(`[data-${a}-${l}]`).forEach((e) => e.setAttribute(a, e.getAttribute(`data-${a}-${l}`)));
     $$('option[data-ko]').forEach((e) => { e.textContent = e.dataset[l] });
+    $$('[data-val-ko]').forEach((e) => { if (!e.dataset.ed) e.value = e.dataset[l === 'en' ? 'valEn' : 'valKo'] });
     document.title = document.body.dataset[l === 'en' ? 'titleEn' : 'titleKo'];
     $$('[data-lang-to]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.langTo === l));
     $$('[data-theme-to]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.themeTo === R.dataset.theme));
     $$('.th-l').forEach((e) => { e.hidden = R.dataset.theme !== 'light' }); $$('.th-d').forEach((e) => { e.hidden = R.dataset.theme !== 'dark' });
   };
-  const lang = (v) => { R.dataset.lang = v; store.set('gj-lang', v); paint(); draw(); side() };
+  const live_ = []; // 말을 바꾸면 다시 그릴 것(새 쪽의 미리 보기)
+  const lang = (v) => { R.dataset.lang = v; store.set('gj-lang', v); paint(); draw(); side(); live_.forEach((f) => f()) };
   const theme = (v) => { R.dataset.theme = v; store.set('gj-theme', v); paint() };
   /* 주소로 받은 말 · 밝기 · 색은 이미 담아 두었으니 주소에서 지운다(새로 고칠 때 고른 것이 되돌아가지 않게) */
   { const u = new URL(location.href); ['theme', 'lang', 'point'].forEach((k) => u.searchParams.delete(k)); if (u.href !== location.href) history.replaceState(null, '', u) }
@@ -184,12 +186,132 @@
     else if (b.id === 'rows7') { $$('.tb .tr').forEach((x) => { x.hidden = false }); b.hidden = true }
     else if (b.id === 'sched') toast(Object.keys(ans).length < 2 ? T('먼저 남은 물건을 확인해 주세요.', 'Please check the remaining items first.') : T('4화 공개를 예약했습니다. (시안이라 저장되지 않습니다)', 'Ep. 4 is scheduled. (Draft: nothing is saved)'));
   });
-  $$('[data-form]').forEach((f) => { f.onsubmit = (e) => { e.preventDefault(); if (!check(f)) return; if (f.matches('[data-login]') && $('#las [data-as=shopper]').getAttribute('aria-pressed') === 'true') { signed(1); location.href = 'orders.html'; return } const n = $('[data-note]', f); n.hidden = false; n.focus() } });
+  $$('[data-form]').forEach((f) => { f.onsubmit = (e) => { e.preventDefault(); if (!check(f)) return; if (f.matches('[data-login]') && $('#las [data-as=shopper]').getAttribute('aria-pressed') === 'true') { signed(1); location.href = 'orders.html'; return } if (f.matches('[data-login]') && $('#las [data-as=brand]').getAttribute('aria-pressed') === 'true') { location.href = 'brand-inbox.html'; return } if (f.dataset.next) { location.href = f.dataset.next; return } const n = $('[data-note]', f); n.hidden = false; n.focus() } });
   document.addEventListener('input', (e) => { const w = e.target.closest?.('.bad'); if (w && e.target.checkValidity()) { w.classList.remove('bad'); e.target.removeAttribute('aria-invalid') } });
   const pay = $('#pay'); if (pay) pay.onsubmit = (e) => { e.preventDefault(); if (!check(pay)) return; try { sessionStorage.setItem('gj-order', JSON.stringify(buy() || cart())); if (buy()) sessionStorage.removeItem('gj-buy') } catch { } if (!new URLSearchParams(location.search).has('buy')) save([]); location.href = 'done.html' };
   $$('[name=when]').forEach((r) => { r.onchange = () => { $('#when2').hidden = r.value !== '2' } });
   if ($('#las')) { const w = new URLSearchParams(location.search).get('as'), b = w && $(`#las [data-as=${CSS.escape(w)}]`); b?.click() }
   addEventListener('storage', () => { badge(); draw() }); addEventListener('pageshow', (e) => { if (e.persisted) { badge(); draw() } });
 
-  paint(); badge(); draw(); prog(); side();
+  /* ── 16 ~ 22 새 쪽 · 바뀐 것은 이 화면에만 남고 담아 두거나 보내지 않는다 ── */
+  const say = (ko, e) => toast(T(ko, e));
+  const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  document.addEventListener('input', (e) => { if (e.target.dataset && 'valKo' in e.target.dataset) e.target.dataset.ed = 1 }, true);
+  const on_ = {}; let after = () => { }; // data-이름 → 누를 때 할 일 · after = 누른 뒤 다시 그릴 것
+  document.addEventListener('click', (e) => { const b = e.target.closest('button,a'); if (!b) { return } for (const k in on_) if (b.hasAttribute('data-' + k)) { on_[k](b, e); break } after() });
+
+  /* 8-1 로그인한 손님의 주문서 = 저장된 받는 곳 · 적는 칸은 쓰지 않는다 */
+  if ($('#pay') && R.dataset.in) $$('.gst input').forEach((i) => { i.disabled = true });
+  on_.sv = () => { const l = $$('.sv_t'), i = l.findIndex((x) => !x.hidden), n = l[(i + 1) % l.length]; l.forEach((x) => { x.hidden = x !== n }); $('#o-note').selectedIndex = +n.dataset.n; say('받는 곳을 바꿨습니다.', 'Address changed.') };
+
+  /* 10 내 주문 = 후기를 쓴 뒤 · 환불을 신청한 뒤 */
+  if ($('.ods') && !$('#now')) {
+    let r; try { r = JSON.parse(sessionStorage.getItem('gj-return')) } catch { }
+    const a = $('.od a[href="return.html"]'); if (a && r && ['refund', 'swap'].includes(r[0])) { const o = a.closest('.od'); $('.st_', o).innerHTML = r[0] === 'refund' ? T('환불 중', 'Refund in progress') : T('교환 중', 'Exchange in progress'); $('.nt', o)?.remove(); a.outerHTML = `<a class="bn" href="returns.html">${T('진행 보기', 'See progress')}</a>` }
+    try { if (sessionStorage.getItem('gj-review')) { const v = $('[data-rv]'); if (v) v.outerHTML = `<button type="button" class="bn" data-soon>${T('내 후기 보기', 'My review')}</button>` } } catch { }
+  }
+
+  /* 16 받는 곳 */
+  const adl = $('#adl'); let adT;
+  const setDef = (c) => $$('.adc', adl).forEach((x) => x.toggleAttribute('data-def', x === c));
+  if (adl) {
+    const af2 = $('#adf'), proto = $('.adc', adl).cloneNode(true), v = (id) => $('#' + id).value.trim();
+    af2.onsubmit = (e) => {
+      e.preventDefault(); $$('input:not([type=checkbox])', af2).forEach((i) => { i.value = i.value.trim() }); if (!check(af2)) return;
+      const n = proto.cloneNode(true), o = $('#n-note').selectedOptions[0]; n.removeAttribute('data-def'); n.dataset.ad = 'new';
+      $('[data-f=place]', n).textContent = v('n-place'); $('[data-f=name]', n).textContent = v('n-name'); $('[data-f=addr]', n).textContent = [v('n-addr'), v('n-unit')].filter(Boolean).join(', '); $('[data-f=tel]', n).textContent = v('n-tel'); $('[data-f=note]', n).innerHTML = T(o.dataset.ko, o.dataset.en); $$('[data-f=sr]', n).forEach((s) => { s.textContent = v('n-place') });
+      adl.append(n); if ($('[name=n-def]', af2).checked) setDef(n); af2.reset(); n.focus(); say('새 받는 곳을 넣었습니다. (시안이라 이 화면에만 보입니다)', 'Address added. (Draft: it shows on this page only)');
+    };
+    af2.onreset = () => $$('.bad', af2).forEach((w) => { w.classList.remove('bad'); $('[aria-invalid]', w)?.removeAttribute('aria-invalid') });
+  }
+  on_.adel = (b) => { adT = b.closest('.adc'); $('#adel-n').innerHTML = $('[data-f=place]', adT).innerHTML; $('#adel-a').innerHTML = $('[data-f=addr]', adT).innerHTML; open('adel') };
+  on_.adgo = (b) => { const d = adT.hasAttribute('data-def'), nx = adT.nextElementSibling || adT.previousElementSibling; adT.remove(); b.closest('dialog').close(); if (d && $('.adc', adl)) setDef($('.adc', adl)); (nx || $('#n-place')).focus(); say('지웠습니다.', 'Deleted.') };
+  on_.adef = (b) => { const c = b.closest('.adc'); setDef(c); $('[data-adel]', c).focus(); say('기본으로 쓰는 곳을 바꿨습니다.', 'Default address changed.') };
+
+  /* 17 내 정보 */
+  const tr = $('#tel-r'); if (tr) {
+    const f = $('#telf'), nw = $('#t-new'), ok = $('.ok_', f), ed = (o) => { f.hidden = !o; $('[data-ing]', tr).hidden = !o; $('[data-tel]', tr).hidden = o; tr.classList.toggle('ed', o) };
+    f.onsubmit = (e) => { e.preventDefault(); nw.value = nw.value.trim(); if (!check(f)) return; $('#tel-v').textContent = nw.value; ed(false); $('[data-tel]', tr).focus(); say('휴대폰 번호를 바꿨습니다. (시안이라 저장되지 않습니다)', 'Mobile number changed. (Draft: nothing is saved)') };
+    nw.addEventListener('input', () => { ok.hidden = true });
+    on_.tel = () => { ed(true); nw.focus() }; on_.telx = () => { ed(false); $('[data-tel]', tr).focus() };
+    on_.resend = () => { if (bad(nw)) { ok.hidden = true; nw.focus(); return } ok.hidden = false; say('새 번호로 문자를 다시 보냈습니다. (시안이라 실제로 가지 않습니다)', 'Code sent again. (Draft: no text is sent)') };
+    $$('[name=to]').forEach((r) => { r.onchange = () => say('고른 곳으로 알려 드립니다. (시안이라 저장되지 않습니다)', 'Saved. (Draft: nothing is saved)') });
+  }
+  on_.bye = () => open($('[data-busy] li') ? 'nobye' : 'bye');
+  document.addEventListener('click', (e) => { const s = e.target.closest('.sw'); if (!s) return; const v = s.getAttribute('aria-checked') !== 'true'; s.setAttribute('aria-checked', v); say(v ? '켰습니다. (시안이라 저장되지 않습니다)' : '껐습니다. (시안이라 저장되지 않습니다)', v ? 'Turned on. (Draft: nothing is saved)' : 'Turned off. (Draft: nothing is saved)') });
+
+  /* 18 후기 쓰기 = 오른쪽 미리 보기가 따라 바뀐다 · 20자보다 짧으면 막음 */
+  const rv = $('#rvf'); if (rv) {
+    const ta = $('#rv-t'), g = (n) => $(`[name=${n}]:checked`, rv);
+    const sync = () => {
+      const len = ta.value.trim().length, st = +g('star').value; ta.setCustomValidity(len < 20 ? '20' : ''); $('#rv-n').innerHTML = T(`지금 ${len}자`, `${len} characters`);
+      $$('#pv-st .i').forEach((s, i) => s.classList.toggle('on', i < st)); $$('[data-st]').forEach((s) => { s.hidden = +s.dataset.st !== st }); $('#pv-sr').innerHTML = $(`[data-st="${st}"]`).innerHTML;
+      $('#pv-same').innerHTML = T(g('same').dataset.pko, g('same').dataset.pen); $('#pv-size').innerHTML = T(g('size').dataset.pko, g('size').dataset.pen); $('#pv-t').textContent = ta.value.trim(); $('#pv-ph').hidden = !$('.ups .pho.on', rv);
+    };
+    rv.addEventListener('input', sync); rv.addEventListener('change', sync); live_.push(sync); after = sync;
+    rv.onsubmit = (e) => { e.preventDefault(); sync(); if (!check(rv)) return; try { sessionStorage.setItem('gj-review', '1') } catch { } location.href = 'orders.html' };
+  }
+
+  /* 19-1 서류 · 19 다시 보내기 = 예시 파일 이름만 보인다(실제 파일을 고르지 않는다) */
+  on_.pick = (b) => { const w = b.closest('.pk_'), l = $('.fl', w); b.hidden = true; l.hidden = false; w.classList.remove('bad'); $('[data-unpick]', l).focus() };
+  on_.unpick = (b) => { const w = b.closest('.pk_'), z = $('.dz', w); $('.fl', w).hidden = true; z.hidden = false; z.focus() };
+  const docs = $('#docs'); if (docs) {
+    const p1 = $('#d-pw'), p2 = $('#d-pw2'), same = () => p2.setCustomValidity(p2.value && p2.value !== p1.value ? 'x' : '');
+    docs.addEventListener('input', same);
+    docs.onsubmit = (e) => {
+      e.preventDefault(); same(); const free = $('[name=d-free]', docs).checked; let first;
+      $$('.pk_', docs).forEach((w) => { const miss = $('.fl', w).hidden && !(free && w.dataset.doc === 'sale'); w.classList.toggle('bad', miss); if (miss && !first) first = $('.dz', w) });
+      const okF = check(docs); if (first) { first.focus(); return } if (okF) location.href = 'brand-review.html';
+    };
+  }
+  const redo = $('#redo'); if (redo) redo.onsubmit = (e) => { e.preventDefault(); const w = $('.pk_', redo); if ($('.fl', w).hidden) { w.classList.add('bad'); $('.dz', w).focus(); return } say('다시 보냈습니다. 2영업일 안에 결과를 알립니다. (시안이라 실제로 보내지 않았습니다)', 'Sent again. We will tell you within 2 business days. (Draft: nothing was sent)') };
+
+  /* 20 새 물건 올리기 · 22 장면 올리기 = 오른쪽 미리 보기 */
+  const val = (id) => esc($('#' + id).value.trim());
+  const nf = $('#newf'); if (nf) {
+    const lv = () => { const d = G.dramas[$('[name=p-show]:checked', nf).value], ep = $('#p-ep').selectedOptions[0].dataset, w = $('#p-who').selectedOptions[0].dataset; $('#pv-n').textContent = $('#p-name').value.trim(); $('#pv-p').textContent = $('#p-price').value.trim(); $('#pv-s').innerHTML = T(`${d.ko} ${ep.ko}, ${w.ko}`, `${d.en}, ${ep.en}, ${w.en.toLowerCase()}`); $('#p-at').innerHTML = T(`${d.ko} ${ep.ko} ${val('p-m')}분 ${val('p-s')}초 장면입니다`, `The scene at ${val('p-m')}:${val('p-s').padStart(2, '0')}, ${ep.en} of ${d.en}`) };
+    nf.addEventListener('input', lv); nf.addEventListener('change', lv); live_.push(lv);
+    nf.onsubmit = (e) => { e.preventDefault(); if (!check(nf)) return; say('제작사에 확인을 부탁했습니다. (시안이라 실제로 보내지 않았습니다)', 'Sent to the producer to confirm. (Draft: nothing was sent)') };
+  }
+  on_.vadd = () => { const r = $('#vrt').content.firstElementChild.cloneNode(true); $('#vrl').append(r); paint(); $('input', r).focus() };
+  on_.vx = (b) => { const r = b.closest('.vr'), l = $('#vrl'); if (l.children.length > 1) { const nx = r.nextElementSibling || r.previousElementSibling; r.remove(); $('input', nx).focus() } else { $$('input', r).forEach((i) => { i.value = ''; i.dataset.ed = 1 }); $('input', r).focus() } };
+  on_.slotx = (b) => { const n = $('#slt').content.firstElementChild.cloneNode(true); b.closest('.pho').replaceWith(n); n.focus() };
+  on_.draft = () => say('임시로 저장했습니다. (시안이라 저장되지 않습니다)', 'Draft saved. (Draft: nothing is saved)');
+  const scf = $('#scf'); if (scf) {
+    const lv = () => { const ep = $('#s-ep').selectedOptions[0].dataset; $('#sv-t').innerHTML = T(`${ep.ko} ${val('s-m')}분 ${val('s-s')}초`, `${ep.en}, ${val('s-m')}:${val('s-s').padStart(2, '0')}`); $('#sv-n').textContent = $(en() ? '#s-en' : '#s-name').value.trim(); $('#sv-l').innerHTML = $$('.pr_r', scf).map((r) => { const k = r.dataset.k, x = G.items[k], o = $('select', r).selectedOptions[0].dataset, b = G.brands[x.brand]; return `<li><div><span>${nm(k)}</span><span class="sub">${T(`${o.ko}, ${b[0]}`, `${o.en}, ${b[1]}`)}</span></div><span class="num">${won(x.price)}</span></li>` }).join('') };
+    scf.addEventListener('input', lv); scf.addEventListener('change', lv); live_.push(lv);
+    const sq_ = $('#s-q'); sq_.addEventListener('change', () => {
+      const w = sq_.value.trim().toLowerCase(), k = Object.keys(G.items).find((x) => G.items[x].ko.toLowerCase() === w || G.items[x].en.toLowerCase() === w); if (!k) return; sq_.value = '';
+      if ($(`.pr_r[data-k="${k}"]`, scf)) { say('이미 넣은 물건입니다.', 'Already added.'); return }
+      const x = G.items[k], li = document.createElement('li'); li.className = 'pr_r'; li.dataset.k = k;
+      li.innerHTML = `${ph(k)}<div class="nm2"><b>${nm(k)}</b><span class="sub">${br(k)}</span></div><div class="fd"><label for="w-${k}">${T('누가 썼나요, 어디에 있었나요', 'Who used it, or where was it?')}</label><span class="in_"><select id="w-${k}"><option data-ko="${x.wko}" data-en="${x.wen}">${x.wko}</option></select>${ic('down')}</span></div><button type="button" class="sq x_" data-pplx aria-label="${x.ko} 빼기" data-aria-label-ko="${x.ko} 빼기" data-aria-label-en="Remove ${x.en}"><span>${ic('x')}</span></button>`;
+      $('#ppls').append(li); paint(); lv(); say(`${jo(x.ko, '을', '를')} 넣었습니다.`, `${x.en} added.`);
+    });
+    scf.onsubmit = (e) => { e.preventDefault(); if (!check(scf)) return; say('장면을 올렸습니다. 브랜드에 확인을 부탁했습니다. (시안이라 저장되지 않습니다)', 'Scene added. We asked the brands to confirm. (Draft: nothing is saved)') };
+  }
+  on_.pplx = (b) => { const r = b.closest('.pr_r'), nx = r.nextElementSibling || r.previousElementSibling; r.remove(); (nx ? $('button', nx) : $('#s-q')).focus() };
+
+  /* 21 · 21-1 · 21-2 문의와 환불 = 목록 카드(#해시)에 맞는 칸만 보인다 */
+  const ib = $('div.ib'); let pend = '';
+  const shown = () => { const id = location.hash.slice(1), l = $$('.ics li').filter((c) => !c.hidden); return (l.find((c) => c.dataset.id === id) || l[0])?.dataset.id };
+  const show = (go) => { const cur = shown(); $$('[data-pane]').forEach((p) => { p.hidden = p.dataset.pane !== cur }); $$('[data-ic]').forEach((a) => { a.dataset.ic === cur ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current') }); if (go && cur && matchMedia('(max-width:1120px)').matches) $(`[data-pane="${cur}"]`).scrollIntoView() };
+  const count = () => { const l = $$('.ics li'), n = (k) => l.filter((c) => c.dataset.kind === k).length; $$('[data-kn]').forEach((e) => { const k = e.dataset.kn; e.textContent = k === 'ask' || k === 'ret' ? n(k) : l.length }); $$('[data-todo]').forEach((e) => { e.textContent = l.length || '' }) };
+  const done = (id) => { $(`.ics [data-id="${id}"]`)?.remove(); $(`[data-pane="${id}"]`)?.remove(); count(); history.replaceState(null, '', location.pathname); show(); $('.ics a')?.focus() };
+  if (ib) {
+    addEventListener('hashchange', () => show(1)); show();
+    const how = () => { const f = $('#f-refund'); if (!f) return; const v = $('[name=how]:checked', f).value, t = $('#rp-t'); $$('[data-how]', f).forEach((e) => { e.hidden = e.dataset.how !== v }); t.required = v === 'no'; if (!t.required) { t.closest('.fd').classList.remove('bad'); t.removeAttribute('aria-invalid') } $('#rp-v').textContent = t.value.trim() };
+    ib.addEventListener('input', how); ib.addEventListener('change', how); live_.push(how);
+    $$('form.pn').forEach((f) => { f.onsubmit = (e) => {
+      e.preventDefault(); $$('textarea', f).forEach((t) => { t.value = t.value.trim() }); if (!check(f)) return; const id = f.dataset.pane;
+      if (id === 'refund') { const v = $('[name=how]:checked', f).value; if (v === 'now') { pend = id; open('rfok'); return } done(id); if (v === 'after') toast(`<span>${T('답을 보냈습니다. 물건이 도착하면 이 목록에 다시 올라옵니다.', 'Answer sent. It comes back to this list when the item arrives.')}</span><a href="brand-return.html">${T('도착한 뒤 보기', 'See it on arrival')}</a>`); else say('답을 보냈습니다. (시안이라 실제로 가지 않습니다)', 'Answer sent. (Draft: nothing is sent)'); return }
+      if (id === 'back') { if ($('[name=cond]:checked', f).value === 'diff') { say('아직 준비 중입니다.', 'Not ready yet.'); return } pend = id; open('rfok'); return }
+      done(id); say('답을 보냈습니다. 손님의 1:1 문의에 남습니다. (시안이라 실제로 가지 않습니다)', 'Answer sent. It stays in the shopper’s messages. (Draft: nothing is sent)');
+    } });
+  }
+  on_.kf = (b) => { $$('[data-kf]').forEach((x) => x.setAttribute('aria-pressed', x === b)); $$('.ics li').forEach((c) => { c.hidden = !!b.dataset.kf && c.dataset.kind !== b.dataset.kf }); show() };
+  on_.rfgo = (b) => { b.closest('dialog').close(); done(pend); say('환불했습니다. (시안이라 돈이 나가지 않습니다)', 'Refunded. (Draft: no money moved)') };
+
+  /* 폰의 관리 화면 위 메뉴 = 고른 곳이 보이게 */
+  live_.push(() => { const u = $('.ad_ .side ul'), a = u && $('[aria-current]', u); if (!a) return; u.scrollLeft = 0; const x = a.getBoundingClientRect().left - u.getBoundingClientRect().left; if (u.scrollWidth > u.clientWidth && x + a.offsetWidth + 90 > u.clientWidth) u.scrollLeft = x - 75 });
+  paint(); badge(); draw(); prog(); side(); live_.forEach((f) => f());
 })();
