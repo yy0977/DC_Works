@@ -8,7 +8,7 @@
   const ic = (n) => `<svg class="i" aria-hidden="true"><use href="#i-${n}"/></svg>`;
   const nm = (k) => T(G.items[k].ko, G.items[k].en);
   const br = (k) => T(...G.brands[G.items[k].brand]);
-  const ph = (k, c = 'pr') => `<span class="ph ${c}" role="img" aria-label="${en() ? G.items[k].en + ', image coming soon' : G.items[k].ko + ', 이미지 준비 중'}"><b aria-hidden="true">${T('이미지 준비 중', 'Image coming soon')}</b><span class="d" aria-hidden="true">${nm(k)}</span></span>`;
+  const ph = (k, c = 'pr') => `<span class="ph has ${c}" role="img" aria-label="${en() ? G.items[k].en + '' : G.items[k].ko + ''}"><img src="img/${k}.jpg" alt="" decoding="async"></span>`;
   const SHIP = G.ship;
   const jo = (w, a, b) => { const c = w.charCodeAt(w.length - 1) - 44032; return w + (c >= 0 && c < 11172 && c % 28 ? a : b) };
   const num = (n) => n.toLocaleString('ko-KR');
@@ -163,7 +163,7 @@
     else if (d.add) { add(d.add); toast(`<span>${T('장바구니에 담았습니다.', 'Added to your cart.')}</span><a href="cart.html">${T('장바구니 보기', 'View cart')}</a>`) }
     else if (h('cart') || h('buy')) { const k = $('[data-item]').dataset.item, o = $$('.op input:checked'), opt = o.length ? [o.map((x) => x.dataset.ko).join(', '), o.map((x) => x.dataset.en).join(', ')] : undefined; const n = +$('[data-qty] output').textContent; if (h('buy')) { try { sessionStorage.setItem('gj-buy', JSON.stringify([{ k, o: opt, q: n }])) } catch { add(k, opt, n) } location.href = 'checkout.html?buy' } else { add(k, opt, n); toast(`<span>${T('장바구니에 담았습니다.', 'Added to your cart.')}</span><a href="cart.html">${T('장바구니 보기', 'View cart')}</a>`) } }
     else if (d.q) { const o = $('[data-qty] output'), n = Math.max(1, Math.min(99, +o.textContent + +d.q)); o.textContent = n; $('[data-q="-1"]').disabled = n < 2 }
-    else if (h('shot')) { $$('[data-shot]').forEach((x) => x.setAttribute('aria-pressed', x === b)); const m = $('#shot'); $('.d', m).innerHTML = T(d.ko, d.en); m.setAttribute('data-aria-label-ko', d.ko + ', 이미지 준비 중'); m.setAttribute('data-aria-label-en', d.en + ', image coming soon'); m.setAttribute('aria-label', m.getAttribute('data-aria-label-' + R.dataset.lang)); $('#shot').classList.toggle('b2', $$('[data-shot]').indexOf(b) % 2 === 1) }
+    else if (h('shot')) { $$('[data-shot]').forEach((x) => x.setAttribute('aria-pressed', x === b)); const m = $('#shot'); m.innerHTML = $('.ph', b).innerHTML; m.setAttribute('data-aria-label-ko', d.ko + ''); m.setAttribute('data-aria-label-en', d.en + ''); m.setAttribute('aria-label', m.getAttribute('data-aria-label-' + R.dataset.lang)); $('#shot').classList.toggle('b2', $$('[data-shot]').indexOf(b) % 2 === 1) }
     else if (d.ci) { const c = cart(); c[d.ci].q = Math.max(1, Math.min(99, c[d.ci].q + +d.d)); save(c); draw(); const g = $(`[data-ci="${d.ci}"][data-d="${d.d}"]`); (g?.disabled ? $(`[data-ci="${d.ci}"][data-d="1"]`) : g)?.focus() }
     else if (d.rm) { const c = cart(), x = c.splice(+d.rm, 1)[0]; save(c); draw(); const r = $$('[data-rm]'), f = r[Math.min(+d.rm, r.length - 1)] || $('#cart a'); f?.focus(); toast(T('장바구니에서 뺐습니다.', 'Removed from your cart.')) }
     else if (h('cat') && b.closest('.tabs')) { cat = d.cat; brand = ''; sift() }

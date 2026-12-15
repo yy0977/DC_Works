@@ -1245,3 +1245,7 @@ html:not([data-in]) .sv,html[data-in] .gst{display:none!important}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
 }
+
+/* 실제 사진을 넣은 확인판 */
+.ph.has{position:relative;padding:0!important}
+.ph.has>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
