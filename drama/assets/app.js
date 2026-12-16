@@ -277,19 +277,79 @@
   on_.vx = (b) => { const r = b.closest('.vr'), l = $('#vrl'); if (l.children.length > 1) { const nx = r.nextElementSibling || r.previousElementSibling; r.remove(); $('input', nx).focus() } else { $$('input', r).forEach((i) => { i.value = ''; i.dataset.ed = 1 }); $('input', r).focus() } };
   on_.slotx = (b) => { const n = $('#slt').content.firstElementChild.cloneNode(true); b.closest('.pho').replaceWith(n); n.focus() };
   on_.draft = () => say('임시로 저장했습니다. (시안이라 저장되지 않습니다)', 'Draft saved. (Draft: nothing is saved)');
+  /* 바탕판 회색 사진 자리의 안내 글이 점에 가리지 않게 = 가운데 → 위 → 아래 → 네 귀 중 처음 비는 곳(12차) · 실제 사진(글 없음)은 건드리지 않음 */
+  const SPOT = [['center', 'center'], ['flex-start', 'center'], ['flex-end', 'center'], ['flex-start', 'flex-start'], ['flex-start', 'flex-end'], ['flex-end', 'flex-start'], ['flex-end', 'flex-end']];
+  const hitArea = (a, b) => Math.max(0, Math.min(a.right, b.right + 6) - Math.max(a.left, b.left - 6)) * Math.max(0, Math.min(a.bottom, b.bottom + 6) - Math.max(a.top, b.top - 6));
+  const dodge = () => $$('.sp-stg,.pho.big,.sd-pv').forEach((w) => {
+    const p = $(':scope>.ph', w); if (!p || !p.offsetWidth || !$(':scope>b', p)) return;
+    const ds = $$(':scope>.sp-dt,:scope>.sp-dt .b,.sd-dt,:scope>.x_', w).filter((d) => d.offsetWidth).map((d) => d.getBoundingClientRect());
+    let best = SPOT[0], bo = Infinity;
+    for (const v of SPOT) {
+      p.style.justifyContent = v[0]; p.style.alignItems = v[1]; p.style.textAlign = v[1] === 'flex-start' ? 'left' : v[1] === 'flex-end' ? 'right' : '';
+      const o = [...p.children].filter((c) => c.offsetWidth).reduce((a, c) => { const t = c.getBoundingClientRect(); return a + ds.reduce((z, d) => z + hitArea(t, d), 0) }, 0);
+      if (o < bo) { bo = o; best = v } if (!o) break;
+    }
+    p.style.justifyContent = best[0]; p.style.alignItems = best[1]; p.style.textAlign = best[1] === 'flex-start' ? 'left' : best[1] === 'flex-end' ? 'right' : '';
+  });
+  addEventListener('resize', dodge); live_.push(dodge); document.fonts?.ready.then(dodge);
+  let sdDots = () => { }; // 22-1 점 다시 그리기(장면 올리기 쪽에서만 채워짐)
   const scf = $('#scf'); if (scf) {
-    const lv = () => { const ep = $('#s-ep').selectedOptions[0].dataset; $('#sv-t').innerHTML = T(`${ep.ko} ${val('s-m')}분 ${val('s-s')}초`, `${ep.en}, ${val('s-m')}:${val('s-s').padStart(2, '0')}`); $('#sv-n').textContent = $(en() ? '#s-en' : '#s-name').value.trim(); $('#sv-l').innerHTML = $$('.pr_r', scf).map((r) => { const k = r.dataset.k, x = G.items[k], o = $('select', r).selectedOptions[0].dataset, b = G.brands[x.brand]; return `<li><div><span>${nm(k)}</span><span class="sub">${T(`${o.ko}, ${b[0]}`, `${o.en}, ${b[1]}`)}</span></div><span class="num">${won(x.price)}</span></li>` }).join('') };
+    const lv = () => { const ep = $('#s-ep').selectedOptions[0].dataset; $('#sv-t').innerHTML = T(`${ep.ko} ${val('s-m')}분 ${val('s-s')}초`, `${ep.en}, ${val('s-m')}:${val('s-s').padStart(2, '0')}`); $('#sv-n').textContent = $(en() ? '#s-en' : '#s-name').value.trim(); $('#sv-l').innerHTML = $$('.pr_r', scf).filter((r) => !('none' in $('select', r).selectedOptions[0].dataset)).map((r) => { const k = r.dataset.k, x = G.items[k], o = $('select', r).selectedOptions[0].dataset, b = G.brands[x.brand]; return `<li><div><span>${nm(k)}</span><span class="sub">${T(`${o.ko}, ${b[0]}`, `${o.en}, ${b[1]}`)}</span></div><span class="num">${won(x.price)}</span></li>` }).join('') };
     scf.addEventListener('input', lv); scf.addEventListener('change', lv); live_.push(lv);
     const sq_ = $('#s-q'); sq_.addEventListener('change', () => {
       const w = sq_.value.trim().toLowerCase(), k = Object.keys(G.items).find((x) => G.items[x].ko.toLowerCase() === w || G.items[x].en.toLowerCase() === w); if (!k) return; sq_.value = '';
       if ($(`.pr_r[data-k="${k}"]`, scf)) { say('이미 넣은 물건입니다.', 'Already added.'); return }
-      const x = G.items[k], li = document.createElement('li'); li.className = 'pr_r'; li.dataset.k = k;
-      li.innerHTML = `${ph(k)}<div class="nm2"><b>${nm(k)}</b><span class="sub">${br(k)}</span></div><div class="fd"><label for="w-${k}">${T('누가 썼나요, 어디에 있었나요', 'Who used it, or where was it?')}</label><span class="in_"><select id="w-${k}"><option data-ko="${x.wko}" data-en="${x.wen}">${x.wko}</option></select>${ic('down')}</span></div><button type="button" class="sq x_" data-pplx aria-label="${x.ko} 빼기" data-aria-label-ko="${x.ko} 빼기" data-aria-label-en="Remove ${x.en}"><span>${ic('x')}</span></button>`;
-      $('#ppls').append(li); paint(); lv(); say(`${jo(x.ko, '을', '를')} 넣었습니다.`, `${x.en} added.`);
+      const x = G.items[k], li = document.createElement('li'); li.className = 'pr_r sd'; li.dataset.k = k;
+      li.innerHTML = `<span class="sd-no num off" aria-hidden="true"></span>${ph(k)}<div class="nm2"><b>${nm(k)}</b><span class="sub">${br(k)}</span><button type="button" class="bn sd-pb" data-sdpick aria-pressed="false">${ic('crosshair')}<span class="l"></span><span class="sr">${nm(k)}</span></button></div><div class="fd"><label for="w-${k}">${T('누가 썼나요, 어디에 있었나요', 'Who used it, or where was it?')}</label><span class="in_"><select id="w-${k}"><option data-ko="${x.wko}" data-en="${x.wen}">${x.wko}</option></select>${ic('down')}</span></div><button type="button" class="sq x_ sd-x" data-pplx aria-label="${x.ko} 빼기" data-aria-label-ko="${x.ko} 빼기" data-aria-label-en="Remove ${x.en}"><span>${ic('trash')}</span></button>`;
+      $('#ppls').append(li); paint(); sdDots(); lv(); say(`${jo(x.ko, '을', '를')} 넣었습니다.`, `${x.en} added.`);
     });
+    /* 22-1 장면 위에 점 찍기 = 사진을 누르면 점(겉모양 시안 · 저장되지 않음) · 점 번호 = 점이 있는 줄의 차례 */
+    let tgt = null; const cl = (v) => Math.round(Math.min(97, Math.max(3, v)) * 10) / 10;
+    const rows = () => $$('.pr_r', scf), has = (r) => !!r.dataset.x;
+    sdDots = () => {
+      let n = 0; const H = [], P = [];
+      rows().forEach((r) => { const k = r.dataset.k, g = G.items[k], m = has(r) ? ++n : 0, b = $('.sd-no', r), pb = $('[data-sdpick]', r);
+        if (b) { b.textContent = m || ''; b.classList.toggle('off', !m) }
+        if (pb) { $('.l', pb).innerHTML = m ? T('점 다시 찍기', 'Move dot') : T('점 찍기', 'Place dot'); pb.setAttribute('aria-pressed', r === tgt) }
+        if (m) { const st = `--x:${r.dataset.x}%;--y:${r.dataset.y}%`; H.push(`<button type="button" class="sd-dt" style="${st}" data-sddot="${k}" aria-label="${en() ? `Dot ${m}, ${g.en}. Move it with the arrow keys` : `점 ${m}, ${g.ko}. 화살표 키로 옮깁니다`}">${m}</button>`); P.push(`<span class="sd-dt mini" style="${st}">${m}</span>`) } });
+      const w = $('#sd-dts'); if (w) w.innerHTML = H.join(''); const pv = $('#sd-pvd'); if (pv) pv.innerHTML = P.join(''); dodge();
+    };
+    const put = (r, x, y) => { r.dataset.x = cl(x); r.dataset.y = cl(y); tgt = null; sdDots(); $(`[data-sddot="${r.dataset.k}"]`)?.focus() };
+    on_.sdhit = (b, e) => {
+      const r = tgt || rows().find((q) => !has(q)); if (!r) { say('점을 옮길 물건의 «점 다시 찍기»를 먼저 눌러 주세요.', 'First press «Move dot» on the item you want to move.'); return }
+      const q = b.getBoundingClientRect(), kb = !e.detail; put(r, kb ? 50 : (e.clientX - q.left) / q.width * 100, kb ? 50 : (e.clientY - q.top) / q.height * 100);
+      const g = G.items[r.dataset.k]; say(`${g.ko} 점을 찍었습니다. 화살표 키로도 옮길 수 있습니다.`, `Dot placed for ${g.en}. You can also move it with the arrow keys.`);
+    };
+    on_.sdpick = (b) => { const r = b.closest('.pr_r'), hit = $('.sd-hit'); tgt = tgt === r ? null : r; sdDots(); if (!tgt) return; if (!hit) { tgt = null; sdDots(); say('장면 사진을 먼저 올려 주세요.', 'Add the scene photo first.'); return } const g = G.items[r.dataset.k]; hit.focus(); say(`사진에서 ${jo(g.ko, '이', '가')} 보이는 곳을 눌러 주세요.`, `Click where the ${g.en.toLowerCase()} appears in the photo.`) };
+    scf.addEventListener('keydown', (e) => { const d = e.target.closest?.('[data-sddot]'), v = d && { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (!v) return; e.preventDefault(); const r = $(`.pr_r[data-k="${d.dataset.sddot}"]`, scf), z = e.shiftKey ? 5 : 1; put(r, +r.dataset.x + v[0] * z, +r.dataset.y + v[1] * z) });
+    live_.push(() => sdDots()); sdDots();
     scf.onsubmit = (e) => { e.preventDefault(); if (!check(scf)) return; say('장면을 올렸습니다. 브랜드에 확인을 부탁했습니다. (시안이라 저장되지 않습니다)', 'Scene added. We asked the brands to confirm. (Draft: nothing is saved)') };
   }
-  on_.pplx = (b) => { const r = b.closest('.pr_r'), nx = r.nextElementSibling || r.previousElementSibling; r.remove(); (nx ? $('button', nx) : $('#s-q')).focus() };
+  on_.pplx = (b) => { const r = b.closest('.pr_r'), nx = r.nextElementSibling || r.previousElementSibling; r.remove(); sdDots(); $('#scf')?.dispatchEvent(new Event('change')); (nx ? $('[data-pplx]', nx) : $('#s-q')).focus() };
+
+  /* 2-1 장면에서 고르기 = 시간 띠 표시 · 장면 위 점 · 앞뒤 장면(드라마 쪽) */
+  const sp = $('.sp'); if (sp) {
+    const wide = () => !matchMedia('(max-width:760px)').matches;
+    const cur = () => $('.sp-v:not([hidden])', sp);
+    const place = () => { const v = cur(), c = v && $('.sp-pop:not([hidden])', v); if (!c) return; const d = $(`.sp-dt[data-dot="${c.dataset.pop}"]`, v), s = c.parentElement, W = s.clientWidth, H = s.clientHeight, cw = c.offsetWidth, ch = c.offsetHeight;
+      const x = parseFloat(d.style.getPropertyValue('--x')) / 100 * W, y = parseFloat(d.style.getPropertyValue('--y')) / 100 * H;
+      const g = s.getBoundingClientRect(), os = $$('.sp-dt,.sp-dt .b', s).filter((q) => q !== d).map((q) => { const r = q.getBoundingClientRect(); return { left: r.left - g.left, right: r.right - g.left, top: r.top - g.top, bottom: r.bottom - g.top } });
+      const at_ = [[x + 44, y - 30], [x - 44 - cw, y - 30], [x + 44, y + 30 - ch], [x - 44 - cw, y + 30 - ch], [x - cw / 2, y + 36], [x - cw / 2, y - 36 - ch]].map(([l, t]) => [Math.max(8, Math.min(l, W - cw - 8)), Math.max(8, Math.min(t, H - ch - 8))]);
+      const me = { left: x - 22, right: x + 36, top: y - 28, bottom: y + 22 };
+      const cost = ([l, t]) => { const r = { left: l, right: l + cw, top: t, bottom: t + ch }; return [me, ...os].reduce((a, q) => a + hitArea(r, q) * (q === me ? 4 : 1), 0) };
+      let best = at_[0], bo = Infinity; for (const v of at_) { const o = cost(v); if (o < bo) { bo = o; best = v } if (!o) break }
+      if (bo) { let bd = Infinity; for (let l = 8; l <= W - cw - 8; l += 16) for (let t = 8; t <= H - ch - 8; t += 16) { const o = cost([l, t]), dd = Math.hypot(l + cw / 2 - x, t + ch / 2 - y); if (o < bo || (o === bo && dd < bd)) { bo = o; bd = dd; best = [l, t] } } } // 여섯 자리가 다 걸리면 사진 안을 훑어 가장 덜 덮는 곳(가까운 곳 먼저)
+      c.style.left = best[0] + 'px'; c.style.top = best[1] + 'px' };
+    const pick = (v, k, pop) => { $$('.sp-dt', v).forEach((x) => x.setAttribute('aria-pressed', x.dataset.dot === k)); $$('.sp-li', v).forEach((x) => x.classList.toggle('on', x.dataset.li === k)); $$('.sp-pop', v).forEach((x) => { x.hidden = !(pop && x.dataset.pop === k) }); place() };
+    const go = (i, focus) => { $$('.sp-tk', sp).forEach((b) => b.setAttribute('aria-pressed', b.dataset.tk === String(i))); $$('.sp-v', sp).forEach((v) => { v.hidden = v.dataset.v !== String(i) }); const v = cur(); pick(v, $('.sp-dt', v)?.dataset.dot, wide()); dodge(); if (focus) $('h3', v).focus() };
+    on_.tk = (b) => go(b.dataset.tk);
+    on_.tkgo = (b) => go(b.dataset.tkgo, 1);
+    on_.dot = (b) => { const v = b.closest('.sp-v'), k = b.dataset.dot, open = $(`.sp-pop[data-pop="${k}"]`, v); if (wide() && !open.hidden) { pick(v, null); return } pick(v, k, wide()); if (!wide()) $(`.sp-li[data-li="${k}"]`, v).scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }) };
+    on_.popx = (b) => { const v = b.closest('.sp-v'), k = b.closest('.sp-pop').dataset.pop; pick(v, null); $(`.sp-dt[data-dot="${k}"]`, v).focus() };
+    sp.addEventListener('keydown', (e) => { if (e.key !== 'Escape') return; const c = $('.sp-pop:not([hidden])', cur()); if (!c) return; e.preventDefault(); $('[data-popx]', c).click() });
+    addEventListener('resize', place); live_.push(place);
+    go(($('.sp-tk[aria-pressed=true]', sp) || $('.sp-tk', sp)).dataset.tk);
+  }
 
   /* 21 · 21-1 · 21-2 문의와 환불 = 목록 카드(#해시)에 맞는 칸만 보인다 */
   const ib = $('div.ib'); let pend = '';
