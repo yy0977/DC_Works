@@ -5,6 +5,7 @@
   const en = () => R.dataset.lang === 'en';
   const T = (ko, e) => `<span lang="ko">${ko}</span><span lang="en">${e}</span>`;
   const won = (n) => { const s = n.toLocaleString('ko-KR'); return T(`${s}원`, `₩${s}`) };
+  const dots = (a) => `<span class="dt_"><span>${a.map((x) => `<span>${x}</span>`).join('')}</span></span>`;
   const ic = (n) => `<svg class="i" aria-hidden="true"><use href="#i-${n}"/></svg>`;
   const nm = (k) => T(G.items[k].ko, G.items[k].en);
   const br = (k) => T(...G.brands[G.items[k].brand]);
@@ -103,7 +104,7 @@
   /* 찾기 */
   const q = $('#q'), hits = $('#hits');
   const find = () => {
-    const v = q.value.trim().toLowerCase(), L = [...Object.entries(G.dramas).map(([k, d]) => [d.ko + ' ' + d.en, `drama-${k}.html`, T(d.ko, d.en), T('드라마', 'Show')]), ...Object.entries(G.items).map(([k, x]) => [`${x.ko} ${x.en} ${G.brands[x.brand].join(' ')} ${G.dramas[x.drama].ko} ${G.dramas[x.drama].en} ${x.wko} ${x.wen}`, `item-${k}.html`, nm(k), T(`${G.dramas[x.drama].ko} · ${G.dramas[x.drama].ep}화 · `, `${G.dramas[x.drama].en} · Ep. ${G.dramas[x.drama].ep} · `) + won(x.price)])];
+    const v = q.value.trim().toLowerCase(), L = [...Object.entries(G.dramas).map(([k, d]) => [d.ko + ' ' + d.en, `drama-${k}.html`, T(d.ko, d.en), T('드라마', 'Show')]), ...Object.entries(G.items).map(([k, x]) => [`${x.ko} ${x.en} ${G.brands[x.brand].join(' ')} ${G.dramas[x.drama].ko} ${G.dramas[x.drama].en} ${x.wko} ${x.wen}`, `item-${k}.html`, nm(k), T(dots([G.dramas[x.drama].ko, `${G.dramas[x.drama].ep}화`, `${x.price.toLocaleString('ko-KR')}원`]), dots([G.dramas[x.drama].en, `Ep. ${G.dramas[x.drama].ep}`, `₩${x.price.toLocaleString('ko-KR')}`]))])];
     const m = L.filter((x) => !v || v.split(/\s+/).every((w) => x[0].toLowerCase().includes(w))).slice(0, v ? 30 : 4);
     hits.innerHTML = m.length ? m.map((x) => `<li><a href="${x[1]}"><b>${x[2]}</b><span class="sub num">${x[3]}</span></a></li>`).join('') : `<li><p>${T('찾는 이름이 없습니다. 드라마나 인물 이름으로 찾아보세요.', 'No match. Try a show or a character name.')}</p></li>`;
   };

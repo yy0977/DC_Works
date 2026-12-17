@@ -1529,7 +1529,7 @@ html:not([data-in]) .sv,html[data-in] .gst{display:none!important}
 .gbx h2{font-size:18px;font-weight:700}
 .gbx .op{margin-top:8px}
 .op label.so{cursor:not-allowed}
-.op label.so .o{color:var(--sub);text-decoration:line-through;opacity:.75}
+.op label.so .o{color:var(--sub);text-decoration:line-through}
 .op label.so input{cursor:not-allowed}
 .sx_{font-size:13px;margin-left:2px}
 .qr{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
@@ -1679,7 +1679,7 @@ html:not([data-in]) .sv,html[data-in] .gst{display:none!important}
 .alw b{font-size:15px;font-weight:600;line-height:1.4}
 .alw .sub{font-size:14px}
 .hrt{position:absolute;top:14px;right:14px;background:var(--bg);border-radius:50%;width:40px;height:40px}
-.hrt[aria-pressed=true] .i{fill:var(--ptl);stroke:var(--ptl)}
+.hrt[aria-pressed=true] .i{fill:var(--ink);stroke:var(--ink)}
 .apt{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--bg);box-shadow:0 -1px 0 var(--face)}
 .apt button{display:grid;justify-items:center;gap:2px;padding:8px 0 10px;min-height:60px;font-size:13px;color:var(--sub)}
 .apt button .i{width:22px;height:22px}
@@ -1755,6 +1755,17 @@ html:not([data-in]) .sv,html[data-in] .gst{display:none!important}
 /* 지시문판: 1:1 문의 1280 영어에서 지난 문의 칸이 넘치던 것(원본에도 있음) */
 .as_g>.pa{min-width:0}
 .qn *{overflow-wrap:anywhere}
+
+/* 지시문판 재검토 좋음(12-17 02:2x): 줄이 바뀌어도 «·»가 줄 앞에 홀로 남지 않게 · 폰 세트 사진 자리 글은 왼쪽 위 «이미지 준비 중»만 */
+.dt_{display:block;overflow:hidden}
+.dt_>span{display:block;margin-left:-1.1em}
+.dt_>span>span{display:inline-block;white-space:nowrap}
+.dt_>span>span::before{content:"·";display:inline-block;width:1.1em;text-align:center}
+@media (max-width:760px){.shot>.ph{align-items:flex-start;text-align:left}.shot>.ph .d{display:none}}
+.lgc .dt_>span{margin-left:0}.lgc .dt_>span>span:first-child::before{content:none}
+/* 마지막 재검토 좋음(02:35): 폰 찾기 결과는 이름 아래 한 줄로 쌓아 왼쪽 맞춤 · 앱 칸 부제 아래 간격 */
+@media (max-width:760px){.find li a{flex-direction:column;align-items:flex-start;justify-content:center;gap:2px}}
+.apn>p.sub{margin-bottom:12px}
 
 /* 실제 사진을 넣은 확인판 */
 .ph.has{position:relative;padding:0!important}

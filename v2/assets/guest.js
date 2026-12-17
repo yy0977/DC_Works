@@ -5,6 +5,7 @@
   const T = (ko, e) => `<span lang="ko">${ko}</span><span lang="en">${e}</span>`;
   const num = (n) => n.toLocaleString('ko-KR');
   const won = (n) => T(`${num(n)}원`, `₩${num(n)}`);
+  const dots = (a) => `<span class="dt_"><span>${a.map((x) => `<span>${x}</span>`).join('')}</span></span>`;
   const ic = (n) => `<svg class="i" aria-hidden="true"><use href="#i-${n}"/></svg>`;
   const nm = (k) => T(G.items[k].ko, G.items[k].en);
   const ph = (k, c = 'pr') => `<span class="ph has ${c}" role="img" aria-label="${en() ? G.items[k].en + '' : G.items[k].ko + ''}"><img src="img/${k}.jpg" alt="" decoding="async"></span>`;
@@ -60,7 +61,7 @@
   })();
 
   /* 입점 문의 · 작은 폼 = 칸 살피기 → 보낸 듯 보임(보내지 않음) */
-  $$('[data-gform]').forEach((f) => { f.onsubmit = (e) => { e.preventDefault(); if (!check(f)) return; if (f.id === 'pf') { f.hidden = true; const d = $('#pdone'); d.hidden = false; d.focus(); say('보냈습니다. 심사는 1~3일 걸립니다.', 'Sent. Review takes 1 to 3 days.'); return } const n = $('[data-gok]', f); if (n) { n.hidden = false; n.focus() } } });
+  $$('[data-gform]').forEach((f) => { f.onsubmit = (e) => { e.preventDefault(); if (!check(f)) return; if (f.id === 'pf') { f.hidden = true; const d = $('#pdone'); d.hidden = false; d.focus(); return } const n = $('[data-gok]', f); if (n) { n.hidden = false; n.focus() } } });
   const pick = (w, on) => { $('[data-fpick]', w).hidden = on; $('.fl', w).hidden = !on; const v = $('[data-fv]', w); v.checked = on; if (on) { w.classList.remove('bad'); v.removeAttribute('aria-invalid') } (on ? $('[data-funpick]', w) : $('[data-fpick]', w)).focus() };
 
   /* 02 드라마 = 번호 · 아래 제품 → 제품 카드(PC 왼쪽 · 폰 사진 아래) · 공간 탭은 내려도 위에 붙음 */
@@ -121,7 +122,7 @@ ${byBrand(L).map(([b, l]) => `<section class="gcg"><h2>${bn(b)}</h2>${l.map(row)
   if ($('#gdone')) { drawOrders(); if (!$('#gdone').hidden) $('#gdone').focus() }
 
   /* 33 업체에 문의 · 후기 = 주소의 제품 */
-  const drawPi = () => { const w = $('#gpi'); if (!w) return; let k = new URLSearchParams(location.search).get('item'); if (!G.items[k]) k = w.dataset.def; const g = G.items[k], sp = X.space[k]; w.innerHTML = `${ph(k)}<div><b>${nm(k)}</b><span class="sub">${'rev' in w.dataset ? T('구매 확정한 제품', 'Confirmed purchase') : bn(g.brand)}</span><span class="sub">${T(`${G.dramas[g.drama].ko} · ${sp[0]} · ${num(g.price)}원`, `${G.dramas[g.drama].en} · ${sp[1]} · ₩${num(g.price)}`)}</span></div>` };
+  const drawPi = () => { const w = $('#gpi'); if (!w) return; let k = new URLSearchParams(location.search).get('item'); if (!G.items[k]) k = w.dataset.def; const g = G.items[k], sp = X.space[k]; w.innerHTML = `${ph(k)}<div><b>${nm(k)}</b><span class="sub">${'rev' in w.dataset ? T('구매 확정한 제품', 'Confirmed purchase') : bn(g.brand)}</span><span class="sub">${T(dots([G.dramas[g.drama].ko, sp[0], `${num(g.price)}원`]), dots([G.dramas[g.drama].en, sp[1], `₩${num(g.price)}`]))}</span></div>` };
   drawPi();
 
   /* 10 로그인 = 카카오 · 네이버 · Apple · 이메일(보던 화면으로) · 회사 로그인(관리 화면으로) */
