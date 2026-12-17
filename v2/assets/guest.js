@@ -127,6 +127,7 @@ ${byBrand(L).map(([b, l]) => `<section class="gcg"><h2>${bn(b)}</h2>${l.map(row)
 
   /* 10 로그인 = 카카오 · 네이버 · Apple · 이메일(보던 화면으로) · 회사 로그인(관리 화면으로) */
   const done = () => { sign(); location.href = nextUrl() };
+  const apl = $('[data-aplogin]'); if (apl) apl.onsubmit = (e) => { e.preventDefault(); if (!check(apl)) return; $('#ap-login').hidden = true; $('.aph [data-atab]').hidden = false; atab($('#at-home'), 1) };
   $$('[data-glogin],[data-gjoin]').forEach((f) => { f.onsubmit = (e) => { e.preventDefault(); if (check(f)) done() } });
   const co = $('[data-gco]'); if (co) co.onsubmit = (e) => { e.preventDefault(); if (!check(co)) return; location.href = $('[name=as]:checked', co).value === 'brand' ? 'admin/b-home.html' : 'admin/p-works.html' };
 
@@ -156,8 +157,8 @@ ${byBrand(L).map(([b, l]) => `<section class="gcg"><h2>${bn(b)}</h2>${l.map(row)
     else if (h('grfx')) { const f = b.closest('form'); f.hidden = true; const t = $(`[data-gref="${f.id.slice(3)}"]`); t.setAttribute('aria-expanded', false); t.focus() }
     else if (d.gcf) { const a = b.closest('.goc'); b.outerHTML = `<span class="gpl ok">${T('구매 확정됨', 'Confirmed')}</span>`; $('.goc_h .gpl', a).outerHTML = `<span class="gpl ok">${T('구매 확정', 'Confirmed')}</span>`; $('.flw', a)?.remove(); const rv = $('[data-grev]', a); if (rv) { rv.removeAttribute('data-grev'); rv.hidden = false } const n = $('[data-gnt]', a); if (n) n.innerHTML = T('구매를 확정했습니다. 이제 후기를 쓸 수 있어요.', 'Purchase confirmed. You can now write a review.'); say('구매를 확정했습니다.', 'Purchase confirmed.'); $('a[href^="review-new"]', a)?.focus() }
     else if (h('grev')) { e.preventDefault(); say('구매를 확정한 뒤에 후기를 쓸 수 있어요.', 'You can write a review after confirming the purchase.') }
-    else if (h('alog')) { atabs.forEach((x) => { x.setAttribute('aria-selected', false); x.tabIndex = -1; $('#' + x.getAttribute('aria-controls')).hidden = true }); const l = $('#ap-login'); l.hidden = false; $('.apb')?.scrollTo(0, 0); $('.sn-k', l).focus() }
-    else if (d.atab) { const t = $('#at-' + d.atab); if (t) { const l = $('#ap-login'); if (l) l.hidden = true; atab(t, 1) } }
+    else if (h('alog')) { atabs.forEach((x) => { x.setAttribute('aria-selected', false); x.tabIndex = -1; $('#' + x.getAttribute('aria-controls')).hidden = true }); const l = $('#ap-login'); l.hidden = false; $('.aph [data-atab]').hidden = true; $('.apb')?.scrollTo(0, 0); $('.sn-k', l).focus() }
+    else if (d.atab) { const t = $('#at-' + d.atab); if (t) { const l = $('#ap-login'); if (l) l.hidden = true; const n = $('.aph [data-atab]'); if (n) n.hidden = false; atab(t, 1) } }
     else if (h('heart')) { const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', on); say(on ? '찜했습니다.' : '찜을 풀었습니다.', on ? 'Saved.' : 'Removed from saved.') }
     else if (h('abye')) $('#abye').showModal();
     else if (h('abyego')) { b.closest('dialog').close(); say('디자인 시안이라 탈퇴되지 않았습니다.', 'This is a design draft. Your account was not deleted.') }

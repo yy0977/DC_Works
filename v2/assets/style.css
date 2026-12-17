@@ -1766,6 +1766,10 @@ html:not([data-in]) .sv,html[data-in] .gst{display:none!important}
 /* 마지막 재검토 좋음(02:35): 폰 찾기 결과는 이름 아래 한 줄로 쌓아 왼쪽 맞춤 · 앱 칸 부제 아래 간격 */
 @media (max-width:760px){.find li a{flex-direction:column;align-items:flex-start;justify-content:center;gap:2px}}
 .apn>p.sub{margin-bottom:12px}
+/* 12-17 12:5x: 약관 쪽 제목 아래 간격 · 앱 로그인 이메일 칸 */
+.pg>h1.t1+p.lead.sub{margin-top:8px}
+#ap-login .lgf{margin-top:12px;display:grid;gap:12px}
+#ap-login .lgl{display:flex;justify-content:space-between;gap:12px;font-size:15px}
 
 /* 실제 사진을 넣은 확인판 */
 .ph.has{position:relative;padding:0!important}
