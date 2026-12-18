@@ -33,13 +33,16 @@
   const finish = (card, msg, keepBtns) => {
     if (!card) return toast(TP(msg));
     const st = $('.st_', card); if (st) { st.hidden = false; st.className = 'st_ note b'; st.innerHTML = `${ic('check')}<span>${TP(msg)}</span>` }
-    if (!keepBtns) $$('.ac_ button,.ac_ a,[data-shipf],[id^="sh-"],[id^="rp-"],[id^="re-"],[id^="rv-"],[id^="rj-"],[id^="rf-"],[id^="cx-"],[id^="lt-"],[id^="stop-"],[id^="pc-"],[id^="lg-"],[id^="qk-"],[data-reply],[data-tog],[data-quick]', card).forEach((b) => { if (b.matches('[data-soon]')) return; b.hidden = true });
+    if (!keepBtns) $$('.ac_ button,.ac_ a,[data-shipf],[id^="sh-"],[id^="rp-"],[id^="re-"],[id^="rv-"],[id^="rj-"],[id^="rf-"],[id^="cx-"],[id^="lt-"],[id^="stop-"],[id^="pc-"],[id^="lg-"],[id^="qk-"],[id^="tk-"],[data-reply],[data-tog],[data-quick]', card).forEach((b) => { if (b.matches('[data-soon]')) return; b.hidden = true });
     $$('textarea,.fd', card).forEach((e) => { if (!keepBtns && e.closest('[data-card]') === card && e.matches('.fd') && e.querySelector('textarea')) e.hidden = true });
     toast(`${TP(msg)}`);
   };
   /* 빈 칸 보기 */
-  const need = (box) => { let ok = true; $$('[data-req]', box).forEach((e) => { if (e.closest('[hidden]')) return; const bad = !e.value.trim(); e.closest('.fd')?.classList.toggle('bad', bad); if (bad && ok) { ok = false; e.focus() } }); return ok };
-  document.addEventListener('input', (e) => { const f = e.target.closest('.fd.bad'); if (f && e.target.value.trim()) f.classList.remove('bad') });
+  const need = (box) => { let ok = true; $$('[data-req]', box).forEach((e) => { if (e.closest('[hidden]')) return; const bad = !e.value.trim(); e.closest('.fd')?.classList.toggle('bad', bad); if (bad && ok) { ok = false; e.focus() } });
+    /* 둘 중 하나만 있으면 되는 칸(23 방송 시작일 · 예정 시기) */
+    $$('[data-any]', box).forEach((g) => { if (g.closest('[hidden]')) return; const bad = !$$('input', g).some((e) => e.value.trim()), w = $('.fd:last-child', g); w.classList.toggle('bad', bad); if (bad && ok) { ok = false; $('input', w).focus() } });
+    return ok };
+  document.addEventListener('input', (e) => { const f = e.target.closest('.fd.bad'); if (f && e.target.value.trim()) f.classList.remove('bad'); const g = e.target.closest('[data-any]'); if (g && e.target.value.trim()) $('.bad', g)?.classList.remove('bad') });
 
   /* 고르기 줄 */
   const filt = (g, key) => {
@@ -65,6 +68,9 @@
   const dec = (k, by = 1) => { const n = $(`[data-n="${k}"]`); if (n) n.textContent = Math.max(0, +n.textContent - by) };
   const inc = (k, by = 1) => { const n = $(`[data-n="${k}"]`); if (n) n.textContent = +n.textContent + by };
 
+  /* 24 할 일 수(제목 옆 · 왼쪽 메뉴) = 탭 «새 신청» 수 */
+  const todo = () => { const n = $('[data-fl="rq"] [data-n="new"]').textContent; $$('.hh .cnt,.side nav [aria-current] .cnt').forEach((x) => { x.textContent = n === '0' ? '' : n; if (!x.dataset.ariaLabelKo) return; x.dataset.ariaLabelKo = `할 일 ${n}`; x.dataset.ariaLabelEn = `${n} to do`; x.setAttribute('aria-label', en() ? `${n} to do` : `할 일 ${n}`) }) };
+
   /* 18 · 19 재고와 스위치 — 0 이면 자동 품절 */
   const prodState = (card) => {
     if (!card || !card.matches('[data-prod]')) return;
@@ -85,6 +91,9 @@
     if (e.target.matches('#c-n')) calc();
     if (e.target.matches('#i-cat')) { $$('#infof [data-cat]').forEach((x) => { x.hidden = x.dataset.cat !== e.target.value }); left() }
     if (e.target.closest('#infof')) left();
+    /* 23 누가 볼 수 있나 · 22 비밀 유지 동의 */
+    if (e.target.name === 'p-who') $('[data-whopick]').hidden = e.target.value !== 'pick';
+    if (e.target.checked) e.target.closest('[data-ndaw]')?.classList.remove('bad');
   });
 
   /* 19 남은 필수 칸 */
@@ -176,7 +185,7 @@
     /* 답변 · 반려 · 보완 = 빈 칸이면 막음 */
     else if (h('reply')) { const c = b.closest('[data-card]'); const box = b.closest('.stk,[data-card]'); if (!need(c)) return; finish(c, d.msg || '보냈습니다. 상대에게 알림이 갑니다|Sent. They will be notified'); if (c.dataset.g?.includes('todo')) { c.dataset.g = 'all done'; dec('todo'); inc('done') } if (c.dataset.g === 'ask') dec('ask') }
     else if (h('quick')) { const c = b.closest('[data-card]'), ta = $('textarea', c); ta.value = en() ? d.en : d.ko; ta.dataset.ed = 1; ta.closest('.fd').classList.remove('bad'); ta.focus() }
-    else if (h('done')) { finish(card, d.done, h('keep')); if (b.closest('[data-g~="new"]') && b.closest('[data-fls="rq"]')) dec('new'); if (card?.dataset.g === 'dis') dec('dis'); if (card?.dataset.g === 'late') dec('late'); if (card?.dataset.g === 'ret') dec('ret') }
+    else if (h('done')) { finish(card, d.done, h('keep')); if (b.closest('[data-g~="new"]') && b.closest('[data-fls="rq"]')) dec('new'); if (b.closest('[data-g~="talk"]') && b.closest('[data-fls="rq"]')) dec('talk'); if (card?.dataset.g === 'dis') dec('dis'); if (card?.dataset.g === 'late') dec('late'); if (card?.dataset.g === 'ret') dec('ret') }
     else if (h('legalsave')) { const c = b.closest('[data-card]'); if (!need(c)) return; const s = $('select', c), v = s.selectedIndex, lbl = [['확인 전', 'Not checked', 'g'], ['자문 중', 'In progress', 'k'], ['끝남', 'Done', 'ok']][v]; $('[data-lst]', c).innerHTML = `<span class="bd ${lbl[2]}">${ic(v === 0 ? 'alert' : v === 2 ? 'check' : 'scale')}${T(lbl[0], lbl[1])}</span>`; finish(c, '자문 결과를 적어 두었습니다|Advice recorded') }
     else if (h('payone')) { const tr = b.closest('tr'); $('[data-pst]', tr).innerHTML = `<span class="bd ok">${ic('check')}${T('입금 완료', 'Paid')}</span>`; b.hidden = true; toast(T(`${d.ko}에 입금 처리했습니다. 정산 입금 알림이 갑니다 (시안 · 실제 송금 없음)`, `Marked ${d.en} as paid. They get a payout notice (draft · no money sent)`)) }
     else if (h('stop')) { const c = b.closest('[data-card]'); $('[data-cst]', c).innerHTML = `<span class="bd w">${ic('alert')}${T('판매 정지', 'Suspended')}</span>`; $$(':scope > .ac_:not([data-after]), :scope > [id^="stop-"]', c).forEach((x) => { x.hidden = true }); $('[data-after]', c).hidden = false; toast(T('판매를 정지했습니다. 손님 화면에서 빠집니다.', 'Sales suspended. Removed from the shop.')) }
@@ -184,8 +193,21 @@
     else if (h('paynow')) toast(T('결제는 결제대행사 창에서 합니다. 시안이라 열리지 않습니다.', 'You pay in the payment provider’s window. Not available in this draft.'))
     else if (h('payout')) { $$('tr[data-pay="due"] [data-pst]').forEach((x) => { x.innerHTML = `<span class="bd ok">${ic('check')}${T('입금 완료', 'Paid')}</span>` }); b.hidden = true; toast(T('입금 처리했습니다. 업체에 정산 입금 알림이 갑니다 (시안 · 실제 송금 없음)', 'Marked as paid. Sellers are notified (draft · no money moves)')) }
     else if (h('pay')) toast(T('PPL 비용 결제는 결제대행사 창에서 합니다. 시안이라 열리지 않습니다.', 'Placement fees are paid in the payment provider’s window. Not available in this draft.'))
+    /* 22 · 24 협의 = 글 보내기 · 맞춘 조건 · 새 신청이면 «협의 중»으로 */
+    else if (h('send')) {
+      const k = b.closest('[data-tk]'), w = b.closest('[data-tkw]'); if (!need(w)) return;
+      const ta = $('textarea', w), li = document.createElement('li'); li.className = 'me'; li.innerHTML = `<span class="sub fine">${T('보낸 글 · 방금', 'Sent · just now')}</span><p></p>`; $('p', li).textContent = ta.value.trim();
+      $('[data-tkl]', k).appendChild(li); $('[data-tk0]', k)?.remove(); ta.value = ''; ta.focus();
+      if (card.dataset.g === 'all new') { card.dataset.g = 'all talk'; $('[data-rst]', card).innerHTML = `<span class="bd">${ic('msg')}${T('협의 중', 'In talks')}</span>`; dec('new'); inc('talk'); todo() }
+      toast(TP(d.send));
+    }
+    else if (h('term')) { const w = b.closest('[data-tkt]'); if (!need(w)) return; const x = $('[data-tkterm]', card); $('dd', x).textContent = $('input', w).value.trim(); x.hidden = false; toast(T('맞춘 조건을 저장했습니다. 브랜드 화면에도 보입니다.', 'Agreed terms saved. The brand sees them too.')) }
+    /* 22 제안서 보기 = 동의해야 열림 */
+    else if (h('nda')) { const w = b.closest('[data-ndaw]'), c = $('input', w), v = w.nextElementSibling; w.classList.toggle('bad', !c.checked); if (!c.checked) { c.focus(); return } w.hidden = true; v.hidden = false; v.focus() }
+    /* 23 필요한 제품 줄 더하기 */
+    else if (h('addnd')) { const l = $('#nds'), n = l.children.length + 1, r = $('#ndt').content.firstElementChild.cloneNode(true); $$('[id],[for]', r).forEach((x) => ['id', 'for', 'name', 'aria-describedby'].forEach((a) => { const v = x.getAttribute(a); if (v) x.setAttribute(a, v.replace('-0', '-' + n)) })); l.appendChild(r); paint(); $('input', r).focus() }
     /* 22 신청 */
-    else if (d.pick) { const f = $('#apply'); f.hidden = false; $('[data-picked]', f).innerHTML = T(d.ko, d.en); f.dataset.d = d.pick; f.scrollIntoView({ block: 'nearest' }); $('input', f).focus() }
+    else if (d.pick) { const f = $('#apply'); f.hidden = false; $('[data-picked]', f).innerHTML = T(d.ko, d.en); f.dataset.d = d.pick; const s = $('#ap-sp'); s.replaceChildren(s.options[0], ...JSON.parse(d.sps).map(([k, e], i) => { const o = new Option(en() ? e : k, i + 1); o.dataset.ko = k; o.dataset.en = e; return o })); s.value = ''; f.scrollIntoView({ block: 'nearest' }); $('input', f).focus() }
     else if (h('unpick')) { const ap = $('#apply'); ap.hidden = true; delete ap.dataset.d }
     /* 05 가져오기 · 순서 */
     else if (h('fetch')) { const i = $('#n-url'), ok = /^https?:\/\/\S+\.\S+/.test(i.value.trim()); i.closest('.fd').classList.toggle('bad', !ok); if (!ok) { i.focus(); return } $('[data-fetched]').hidden = false; toast(T('상세 이미지 3장을 가져와 가로 폭을 맞췄습니다 (시안 · 실제로 가져오지 않음)', 'Imported 3 images and matched their width (draft · nothing fetched)')) }
@@ -208,6 +230,7 @@
     if (f.id === 'newf') { if (!need(f)) return; if ($('[data-submit-new]').getAttribute('aria-disabled') === 'true') { toast(T('제품 정보 (품목별 필수)를 먼저 채워야 심사 요청을 할 수 있습니다.', 'Fill in the required product details first.')); $('#gate a')?.focus(); return } toast(T('저장하고 심사를 요청했습니다. 1~3일 걸립니다.', 'Saved and sent for review. It takes 1–3 days.')); return }
     if (f.id === 'infof') { const n = left(); if (n) { need(f); toast(T(`필수 칸 ${n}개가 비어 있습니다.`, `${n} required field(s) empty.`)); return } ss.set('ga-info', '1'); toast(`<span>${T('저장하고 심사를 요청했습니다. 1~3일 걸립니다.', 'Saved and sent for review. It takes 1–3 days.')}</span><a href="b-products.html">${T('제품 관리', 'Products')}</a>`); return }
     if (!need(f)) return;
+    if (f.id === 'agrf') { toast(T('저장했습니다.', 'Saved.')); return }
     toast(T('보냈습니다. 시안이라 저장되지 않습니다.', 'Sent. Not saved in this draft.'));
   });
 

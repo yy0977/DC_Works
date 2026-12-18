@@ -447,3 +447,35 @@ ul.cols{display:grid}
 .cols.eq .shf>.fd:last-child{grid-column:1/-1}
 .cols.eq .shf>.fd:last-child>.lb{display:none}
 .fd select{padding-right:44px;text-overflow:ellipsis}
+/* 제안서 반영 12-18 = 공간별 제품 줄 · 협의 글 · 비공개 동의 · 연 기록 */
+.any_,.nds{display:grid;gap:14px}
+.nds{container:nds/inline-size}
+[data-any]:has(.bad) input{border:2.5px solid var(--ink)!important}
+.nd_{position:relative;display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:12px;align-items:start}
+.hint_{font-size:14px;color:var(--sub);margin:8px 0 12px}
+.f2.e_{align-items:end}
+.note ul{display:grid;gap:4px}
+.lg_{display:flex;flex-wrap:wrap;align-items:center;gap:12px 14px}
+.lg_ .lk{margin:-10px 0}
+.olog{display:grid;gap:8px;max-width:380px;background:var(--face);padding:14px 16px}
+.nl_{display:grid;gap:4px;justify-items:start}
+.nl_ ul{display:grid;gap:4px}
+.nl_ li{display:grid;grid-template-columns:4.6em minmax(0,1fr);gap:12px}
+.nl_ b{font-weight:700}
+.mo_[aria-expanded=true] .m0,.mo_[aria-expanded=false] .m1{display:none}
+.tkp{border-top:1px solid var(--edge);padding-top:16px}
+.tk_{display:grid;gap:8px}
+.tk_:empty{display:none}
+.tk_ li{background:var(--face);padding:12px 16px;max-width:88%;justify-self:start;line-height:1.55}
+.tk_ .me{background:var(--bg);box-shadow:inset 0 0 0 1px var(--edge);justify-self:end}
+.tk_ p{white-space:pre-line;overflow-wrap:anywhere}
+.ps>.nda_{grid-column:1/-1;background:var(--face);padding:20px}
+.nda_ [data-ndav]:focus{outline:0}
+.ps .nda_ .ph{width:100%;height:auto;aspect-ratio:16/9}
+@container nds (min-width:381px){
+  .nd_+.nd_ label{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+}
+@container nds (max-width:380px){
+  .nd_{grid-template-columns:minmax(0,1fr)}
+  .nd_+.nd_{border-top:1px solid var(--edge);padding-top:14px}
+}
